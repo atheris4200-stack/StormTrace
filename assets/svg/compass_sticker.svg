@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" shape-rendering="crispEdges" role="img" aria-label="Original pixel-art compass needle sticker tilted 4 degrees">
+  <g transform="rotate(4 24 24)">
+    <polygon points="24,2 34,12 44,24 34,36 24,46 14,36 4,24 14,12" fill="#EBEBE6" stroke="#0C0F14" stroke-width="2"/>
+    <circle cx="24" cy="24" r="15" fill="#0C0F14" stroke="#8BFF3B" stroke-width="1.5"/>
+    <rect x="23" y="9" width="2" height="3" fill="#EBEBE6"/>
+    <rect x="23" y="36" width="2" height="3" fill="#EBEBE6"/>
+    <rect x="9" y="23" width="3" height="2" fill="#EBEBE6"/>
+    <rect x="36" y="23" width="3" height="2" fill="#EBEBE6"/>
+    <polygon points="24,11 28,24 20,24" fill="#FF3300"/>
+    <polygon points="24,37 28,24 20,24" fill="#2BE4DC"/>
+    <rect x="22" y="22" width="4" height="4" fill="#FFE600"/>
+  </g>
+</svg>

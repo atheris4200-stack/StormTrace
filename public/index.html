@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>STORMTRACE — Storm or not?</title>
+  <meta name="description" content="Educational geomagnetic storm detection lab using real May 2024 Alibag (ABG) 1-minute observatory data." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body class="scanlines-on">
+  <div class="spine" aria-hidden="true">ABG // MAY 2024</div>
+
+  <main class="shell">
+    <!-- Command Top Bar -->
+    <header class="cmdbar">
+      <div class="brand">
+        <h1 class="brand-name">STORMTRACE</h1>
+        <span class="brand-sub">Storm or not?</span>
+      </div>
+      <div class="cmd-meta">
+        <span><img src="/svg/pixel_globe.svg" class="px-icon" alt="" />ABG &middot; 18.6N, 72.9E</span>
+        <span><img src="/svg/pixel_disc.svg" class="px-icon" alt="" />MAY 2024</span>
+        <span id="status-stamps">
+          <span class="stamp">PROVISIONAL</span>
+          <span class="stamp stamp-lime">OBSERVED</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Ruler + Timezone + Scanline Toggle -->
+    <section class="top-controls">
+      <div class="ruler-col">
+        <div id="may-ruler" class="ruler-wrap" aria-label="May 2024 daily Kp max ruler"></div>
+      </div>
+      <div class="tz-col">
+        <div class="ctrl-label">Time zone</div>
+        <div class="radio-row">
+          <label><input type="radio" name="tz" value="UTC" checked /> UTC</label>
+          <label><input type="radio" name="tz" value="IST" /> IST (+05:30)</label>
+        </div>
+      </div>
+      <div class="scan-col">
+        <label class="scan-toggle"><input type="checkbox" id="toggle-scanlines" checked /> CRT scanlines</label>
+        <div class="hint">Outer shell only; off over data</div>
+      </div>
+    </section>
+
+    <div id="error-banner" class="alert-error" hidden></div>
+
+    <!-- Primary Workbench Above the Fold -->
+    <section class="workbench">
+      <!-- Left: Real #EBEBE6 Magnetometer Plate -->
+      <div class="plate-col">
+        <h2 id="case-title" class="case-serif">Loading May 2024 data...</h2>
+        <div id="public-notice" class="alert-info" hidden>Dst and SYM-H are not included in the public version.</div>
+
+        <div class="toggle-grid">
+          <label><input type="checkbox" id="tog-raw" checked /> Raw H (ABG)</label>
+          <label><input type="checkbox" id="tog-base" /> Quiet-day curve</label>
+          <label><input type="checkbox" id="tog-resid" checked /> Residual (H - quiet)</label>
+          <label id="wrap-symh"><input type="checkbox" id="tog-symh" /> SYM-H (timing)</label>
+          <label id="wrap-dst"><input type="checkbox" id="tog-dst" /> Dst (steps)</label>
+          <label><input type="checkbox" id="tog-kp" checked /> Kp rail</label>
+        </div>
+
+        <div id="peel-badge" class="peel-badge">
+          <svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
+            <circle cx="16" cy="16" r="15" fill="#070A0F" stroke="#2BE4DC" stroke-width="1"/>
+            <circle cx="16" cy="16" r="12" fill="none" stroke="#8BFF3B" stroke-width="0.9" opacity="0.4"/>
+            <circle cx="16" cy="16" r="8" fill="none" stroke="#8BFF3B" stroke-width="0.9" opacity="0.65"/>
+            <circle cx="16" cy="16" r="4" fill="none" stroke="#8BFF3B" stroke-width="0.9" opacity="0.95"/>
+            <circle cx="16" cy="16" r="1.5" fill="#2BE4DC"/>
+          </svg>
+          <span>Quiet-day baseline active (Q1-Q5 mean subtracted)</span>
+        </div>
+
+        <div id="plate-bloom" class="plate-bloom">
+          <div class="plate-frame">
+            <div id="main-chart" class="chart-area"></div>
+          </div>
+        </div>
+        <div class="kp-rail-row">
+          <span class="mono-dim">Kp</span>
+          <div id="kp-rail" class="kp-rail"></div>
+        </div>
+
+        <!-- Two clean UTC-backed window sliders -->
+        <div class="slider-box">
+          <div class="slider-head">
+            <span id="slider-label">Inspect window (UTC; calculations stay UTC)</span>
+            <span id="slider-readout" class="mono-bright">-- to --</span>
+          </div>
+          <div class="dual-slider">
+            <label>Start <input type="range" id="win-start" min="0" max="100" value="0" /></label>
+            <label>End <input type="range" id="win-end" min="0" max="100" value="100" /></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: 2-up Telemetry Spec Panel + Grounded Lab Tutor Q&A -->
+      <div class="spec-col">
+        <div class="os-bar"><span>ABG_SPEC.DAT // TELEMETRY</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div class="spec-panel">
+          <div class="spec-active">
+            <div class="spec-k">ACTIVE CASE</div>
+            <div id="spec-case-name" class="spec-title">--</div>
+          </div>
+          <div class="spec-grid">
+            <div class="spec-cell"><div class="spec-k">Residual Min</div><div id="sp-res" class="spec-v">--</div><div id="sp-res-sub" class="spec-sub">--</div></div>
+            <div class="spec-cell"><div class="spec-k">GFZ Kp Max</div><div id="sp-kp" class="spec-v">--</div><div id="sp-kp-sub" class="spec-sub">--</div></div>
+            <div class="spec-cell"><div class="spec-k">Dst Min</div><div id="sp-dst" class="spec-v">--</div><div id="sp-dst-sub" class="spec-sub">--</div></div>
+            <div class="spec-cell"><div class="spec-k">SYM-H Min</div><div id="sp-symh" class="spec-v">--</div><div id="sp-symh-sub" class="spec-sub">--</div></div>
+            <div class="spec-cell"><div class="spec-k">Max dH/dt</div><div id="sp-rate" class="spec-v">--</div><div id="sp-rate-sub" class="spec-sub">--</div></div>
+            <div class="spec-cell"><div class="spec-k">Missing Data</div><div id="sp-miss" class="spec-v">--</div><div id="sp-miss-sub" class="spec-sub">--</div></div>
+          </div>
+        </div>
+
+        <div class="os-bar" style="margin-top:10px;"><span>TUTOR.EXE // LAB Q&amp;A</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div class="dock-box" style="margin-top:0;border-top:0;">
+          <div class="quick-grid">
+            <button class="btn" data-qq="Explain the Kp index in this window.">Explain Kp</button>
+            <button class="btn" data-qq="Explain the difference between Kp and SYM-H.">Kp vs SYM-H</button>
+            <button class="btn" data-qq="How is the residual computed from the quiet-day curve?">Why residual?</button>
+            <button class="btn" data-qq="Why is 13 May missing, and does that mean no storm?">13 May gap?</button>
+          </div>
+          <form id="tutor-form" class="tutor-form">
+            <input id="tutor-input" type="text" maxlength="300" placeholder="Ask about Kp, Dst, SYM-H..." />
+            <div class="btn-row">
+              <button type="submit" class="btn">Ask tutor</button>
+              <button type="button" id="tutor-clear" class="btn">Clear</button>
+            </div>
+          </form>
+          <div id="tutor-log" class="tutor-log">
+            <div class="hint">Ask any question about Kp, Dst, SYM-H, quiet-day curves, or missing data.</div>
+          </div>
+          <div id="ai-cap-note" class="hint" style="margin-top:6px;">AI calls left this session: 14/14</div>
+        </div>
+      </div>
+
+      <!-- Right: Real-Waveform Case Sparkline Feed -->
+      <aside class="feed-col">
+        <div class="os-bar"><span>MAY2024.DIR // CASES</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div id="case-feed" class="case-feed"></div>
+      </aside>
+    </section>
+
+    <div class="tick-rule"></div>
+
+    <!-- Bottom 3-Module Observatory Dock -->
+    <section class="dock-row">
+      <div class="dock-item">
+        <div class="os-bar"><span>CALL.EXE // 01 CALL</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div class="dock-box" style="margin-top:0;border-top:0;">
+          <label class="field-label" for="call-label">Classify this window</label>
+          <select id="call-label" class="input"></select>
+          <label class="field-label" for="call-reason">One-line reason (max 300 chars)</label>
+          <textarea id="call-reason" class="input" rows="3" maxlength="300" placeholder="Cite residual, Kp, Dst, or missing data to support your label."></textarea>
+          <div class="btn-row">
+            <button type="button" id="btn-submit" class="btn btn-primary">Check answer</button>
+            <button type="button" id="btn-coach" class="btn">Coach critique</button>
+          </div>
+          <div id="coach-box" class="coach-box" hidden></div>
+        </div>
+      </div>
+
+      <div class="dock-item">
+        <div class="os-bar"><span>STATS.DAT // 02 DATA</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div id="stats-box" class="dock-box" style="margin-top:0;border-top:0;"></div>
+      </div>
+
+      <div class="dock-item">
+        <div class="os-bar"><span>NOTES.LOG // 03 NOTES</span><span class="os-btns"><span class="os-btn">_</span><span class="os-btn">&square;</span></span></div>
+        <div id="notes-box" class="dock-box" style="margin-top:0;border-top:0;">
+          <p class="hint" style="margin:0;">Locked until you submit your label in 01 CALL. Teaching point and trap appear after your answer.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Always-reachable Help / Limits & Original May 10-11 Gold Disc -->
+    <details class="limits-box">
+      <summary>Help, Method, Honest Limits &amp; Voyager H-Trace Disc</summary>
+      <div class="limits-grid">
+        <div>
+          <p><strong>What this tool does:</strong> Educational, unofficial lab for Class 11-12 physics students using May 2024 1-minute data from Alibag (<code>ABG</code>). Subtracts a quiet-day curve (Q1-Q5 mean: 22, 28, 9, 4, 25 May) from <code>H = sqrt(X^2 + Y^2)</code> and compares timing/shape with GFZ <code>Kp</code> (definitive), Kyoto <code>Dst</code> (hourly, provisional), and Kyoto <code>SYM-H</code> (1-minute, provisional).</p>
+          <ul>
+            <li><strong>Provisional data:</strong> Alibag May 2024 is "reported" (variometer) data without an applied baseline; only differences from a quiet-day curve are used.</li>
+            <li><strong>Missing source data:</strong> All of 1 May and 13 May are missing in the source files. Gaps stay missing (never interpolated); rate of change is refused above 20% missing.</li>
+            <li><strong>Timing caveat:</strong> <code>SYM-H</code> may include Alibag among six mid-latitude stations, so it is a timing check only, not independent validation.</li>
+            <li><strong>11 May unexplained gap:</strong> On 11 May, the Alibag residual minimum occurs hours after the <code>Dst</code>/<code>SYM-H</code> minimum (unexplained).</li>
+            <li><strong>Scope:</strong> Educational only. Not an official index, no storm predictions, no EEJ claims, and no GPS, satellite, or power-grid impact claims.</li>
+          </ul>
+        </div>
+        <div id="voyager-slot" class="voyager-slot"></div>
+      </div>
+    </details>
+
+    <div class="pixel-strip"></div>
+    <footer class="footer">
+      <strong>Sources &amp; licences:</strong>
+      Alibag (ABG) 1-minute data (reported, provisional), via INTERMAGNET; Indian Institute of Geomagnetism (IIG) and INTERMAGNET (CC BY-NC 4.0, non-commercial).
+      Kp &amp; quiet/disturbed days: GFZ Helmholtz Centre for Geosciences (definitive Kp, CC BY 4.0; Matzka et al., 2021, doi:10.5880/Kp.0001 and doi:10.1029/2020SW002641).
+      Dst &amp; SYM-H: World Data Center for Geomagnetism, Kyoto (provisional, non-commercial). <span id="footer-kyoto"></span><br />
+      <strong>Status:</strong> Educational and approximate. Not an official index. All calculations run in UTC; IST (UTC+05:30) is for display only.
+    </footer>
+  </main>
+</body>
+</html>
