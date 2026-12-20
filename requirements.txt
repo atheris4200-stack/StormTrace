@@ -1,0 +1,2 @@
+# Vercel serverless API (api/*.py) uses pure Python stdlib only for fast, tiny deploys.
+# For the legacy local Streamlit version and pytest suite, run: pip install -r requirements-streamlit.txt
